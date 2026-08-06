@@ -1,0 +1,27 @@
+# Sovrascritture locali per la battlemap di dnd-solo. Sta in un file a parte, non
+# dentro docker-compose.yaml, cosi' il clone resta identico a monte e un `git pull`
+# non entra in conflitto.
+#
+# Due cose cambiano rispetto al default:
+#
+# 1. SERVER_SOCKET_URL. Il default e' "ws://0.0.0.0:8080/ws", e finisce COMPILATO
+#    dentro il bundle JavaScript: non e' un parametro di runtime. Da qui discende
+#    che l'indirizzo va deciso adesso e vale per tutti i client. "localhost" e'
+#    giusto finche' si gioca su questo Mac; per aprire la plancia dal telefono
+#    servira' l'IP LAN del Mac e un rebuild del frontend.
+#
+# 2. VERSION anche su nginx. Il default lo lascia commentato, quindi "dev" non
+#    entra in releases.txt e il loader di /play carica l'ultima release pubblica
+#    invece della nostra. Con questo, "dev" e' l'ultima riga e il client la adotta.
+#    Il ponte Python deve dichiarare la STESSA stringa in :root/release, o l'ospite
+#    entra in un loop di reload.
+services:
+  frontend:
+    build:
+      args:
+        SERVER_SOCKET_URL: "ws://localhost:8080/ws"
+
+  nginx:
+    build:
+      args:
+        VERSION: "dev"
