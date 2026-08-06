@@ -2,9 +2,27 @@ server {
     listen 80;
     listen [::]:80;
 
+    # Patch locale, non a monte. Su "localhost" il browser accumula i cookie di ogni
+    # altro servizio di sviluppo mai girato su questa macchina - i cookie si condividono
+    # per host, la porta non li separa - e la richiesta supera i buffer di default di
+    # nginx: 400 "Request Header Or Cookie Too Large", prima ancora che l'app parta.
+    # Non e' un problema di ogres, e' l'effetto di usarlo in locale.
+    large_client_header_buffers 8 64k;
+
     # Marketing
     location / {
         alias /usr/share/nginx/app/site/web/;
+    }
+
+    # Patch locale, non a monte. Il loader in play/index.html ha un ramo dedicato allo
+    # sviluppo: quando hostname e' "localhost" ignora il parametro ?r= e carica sempre
+    # "release/ogres.app.js" RELATIVO a /play/ - cioe' /play/release/..., che il blocco
+    # qui sotto risolverebbe dentro il clone gh-pages, dove non c'e'. Da qui la pagina
+    # bianca senza errori in console: lo <script> e' un 404 e nessuno se ne lamenta.
+    # Questo alias manda quel path al build locale. Inchioda localhost alla versione
+    # "dev", che in locale e' precisamente cio' che si vuole.
+    location /play/release/ {
+        alias /usr/share/nginx/app/web/release/dev/;
     }
 
     # App entrypoint supplied from Github Pages
@@ -32,6 +50,15 @@ server {
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "Upgrade";
         proxy_set_header Host $host;
+
+        # Patch locale, non a monte. Su "localhost" il browser porta i cookie di ogni
+        # altro sviluppo mai fatto su questa macchina - qui erano 10 KB, per lo piu' un
+        # token Supabase di un altro progetto - e superano il limite di header di Jetty,
+        # che chiude la connessione: il client vede solo un close 1006 e nginx non
+        # registra niente, perche' per lui e' andato tutto bene. ogres non usa cookie
+        # (l'identita' e' l'uuid della connessione WebSocket), quindi non inoltrarli non
+        # toglie nulla.
+        proxy_set_header Cookie "";
     }
 
     # A list of available releases
