@@ -1,6 +1,12 @@
 ARG MODE="release"
 
-FROM node:alpine AS node
+# Pinnato a 22 (patch locale, non a monte). Il tag mobile "node:alpine" oggi porta
+# Node 25 con npm 11, che rifiuta il package-lock.json di questo repo: il lock non
+# elenca gli optional per-piattaforma di esbuild 0.25 e npm 11 lo considera fuori
+# sincrono (EUSAGE), mentre npm 10 lo accettava. Rilassare il vincolo passando a
+# `npm install` funzionerebbe, ma rigenererebbe il lock a ogni build e perderemmo
+# la riproducibilita' che e' la ragione per cui il commit di ogres sta fissato.
+FROM node:22-alpine AS node
 RUN mkdir -p /node
 WORKDIR /node
 COPY package.json package-lock.json ./
