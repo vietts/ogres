@@ -207,6 +207,13 @@
   ([] (create-connector {}))
   ([{:keys [port] :or {port 5000}}]
    (-> (conn/default-connector-map port)
+       ;; Patch locale, non a monte. `default-connector-map` di Pedestal 0.8 lega a
+       ;; "localhost", che dentro un container vuol dire la sola interfaccia di loopback
+       ;; del container stesso: nginx, che sta in un altro container, prende 502 e la
+       ;; sessione resta DISCONNECTED senza che niente nei log sembri rotto. Con
+       ;; docker-compose il backend non e' esposto fuori dalla rete interna, quindi
+       ;; ascoltare su 0.0.0.0 non lo mette su nessuna interfaccia pubblica.
+       (assoc :host "0.0.0.0")
        (conn/with-default-interceptors)
        (conn/with-routes
          #{["/"   :get [handle-root]]
